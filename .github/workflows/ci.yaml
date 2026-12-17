@@ -11,7 +11,7 @@ jobs:
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest
     env:
-      ESPHOME_VERSION: 2026.11.0
+      ESPHOME_VERSION: 2026.12.0
     strategy:
       fail-fast: false
       matrix:
