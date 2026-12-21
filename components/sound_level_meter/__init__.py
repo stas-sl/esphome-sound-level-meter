@@ -238,7 +238,7 @@ async def to_code(config):
     if CONF_OFFSET in config:
         cg.add(var.set_offset(config[CONF_OFFSET]))
     if config[CONF_USE_ESP_DSP]:
-        add_idf_component(name="espressif/esp-dsp", ref="1.7.0")
+        add_idf_component(name="espressif/esp-dsp", ref="1.8.2")
         cg.add_define("USE_ESP_DSP")
 
     for fc in config[CONF_DSP_FILTERS]:

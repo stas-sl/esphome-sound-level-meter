@@ -30,7 +30,6 @@ jobs:
         with:
           path: |
             ~/.cache/esphome
-            ~/.venv
           key: esphome-${{ env.ESPHOME_VERSION }}
 
       - name: Set up virtualenv
