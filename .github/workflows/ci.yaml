@@ -1,7 +1,6 @@
 ---
 name: CI
 
-# yamllint disable-line rule:truthy
 on:
   push:
   pull_request:
@@ -11,7 +10,7 @@ jobs:
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest
     env:
-      ESPHOME_VERSION: 2026.12.0
+      ESPHOME_VERSION: 2026.12.2
     strategy:
       fail-fast: false
       matrix:
@@ -19,49 +18,36 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7
-      - name: Set up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v7
-        with:
-          python-version: ${{ matrix.python-version }}
 
-      - id: cache
-        name: Cache
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          prune-cache: false
+          cache-dependency-glob: .github/workflows/ci.yaml
+
+      - name: Set up Python
+        run: |
+          uv python install ${{ matrix.python-version }}
+
+      - name: Cache ESPHome
         uses: actions/cache@v6
         with:
-          path: |
-            ~/.cache/esphome
+          path: ~/.cache/esphome
           key: esphome-${{ env.ESPHOME_VERSION }}
 
-      - name: Set up virtualenv
-        run: |
-          python -m venv ~/.venv
-          source ~/.venv/bin/activate
-          pip install --upgrade pip
-          pip install esphome==${{ env.ESPHOME_VERSION }} yamllint pylint
-        if: steps.cache.outputs.cache-hit != 'true'
-
-      - name: Init virtualenv
-        run: |
-          source ~/.venv/bin/activate
-          echo "~/.venv/bin" >> $GITHUB_PATH
-          echo "VIRTUAL_ENV=~/.venv" >> $GITHUB_ENV
-
       - name: Run yamllint
-        run: |
-          yamllint $(git ls-files '*.yaml')
+        run: uvx yamllint $(git ls-files '*.yaml')
 
       - name: Run pylint
-        run: |
-          pylint $(git ls-files '*.py')
+        run: uvx --with "esphome==$ESPHOME_VERSION" pylint $(git ls-files '*.py')
 
       - name: Run clang-format
-        run: |
-          clang-format --dry-run --Werror $(git ls-files '*.cpp' '*.h')
+        run: clang-format --dry-run --Werror $(git ls-files '*.cpp' '*.h')
 
       - name: Compile configs
         run: |
           for f in configs/*-example-config.yaml
           do
-            sed 's!github://stas-sl/esphome-sound-level-meter!../components!' -i $f
-            esphome compile $f
+            sed 's!github://stas-sl/esphome-sound-level-meter!../components!' -i "$f"
+            uvx esphome@$ESPHOME_VERSION compile "$f"
           done
